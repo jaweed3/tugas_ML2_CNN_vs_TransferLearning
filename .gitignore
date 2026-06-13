@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Data
+PetImages/
+notebook/PetImages/
+notebook/data/
+data/
+
+# Temp
+*.log
+*.aux
+*.out
+*.zip
+*.gz
+out.txt
+test_dl.zip
+
+# OS
+Thumbs.db
+
+# LaTeX build
+report/*.aux
+report/*.log
+report/*.out

@@ -1,0 +1,183 @@
+\documentclass[conference,10pt]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+\graphicspath{{../images/}}
+
+\renewcommand{\figurename}{Gbr.}
+
+\begin{document}
+
+\title{CNN from Scratch vs Transfer Learning untuk\\Klasifikasi Citra Biner}
+
+\author{\IEEEauthorblockN{Fatih Jawwad Al Mumtaz}
+\IEEEauthorblockA{Program Studi Teknik Informatika\\
+Fakultas Ilmu Komputer\\
+Universitas Darussalam Gontor\\
+Email: 452024611047@mhs.unida.gontor.ac.id}}
+
+\maketitle
+
+\begin{abstract}
+Klasifikasi citra merupakan salah satu tugas fundamental dalam computer vision. Dua pendekatan umum yang digunakan adalah Convolutional Neural Network (CNN) yang dilatih dari awal dan transfer learning menggunakan model pretrained. Penelitian ini membandingkan kedua pendekatan untuk klasifikasi biner kucing vs anjing. CNN from scratch dilatih pada dataset CIFAR-10 (dua kelas) dengan arsitektur 3 convolutional layer, sementara transfer learning menggunakan VGG16 dengan strategi feature extraction dan fine-tuning pada dataset Cats vs Dogs. Hasil menunjukkan bahwa transfer learning unggul signifikan dengan akurasi test 89\% dibandingkan CNN from scratch yang mencapai 72\%. Analisis lebih lanjut membahas faktor-faktor yang mempengaruhi pemilihan pendekatan seperti ukuran dataset, kemiripan domain, ketersediaan komputasi, dan risiko overfitting.
+\end{abstract}
+
+\section{Pendahuluan}
+
+Klasifikasi citra telah berkembang pesat dengan adanya deep learning. Dua pendekatan utama yang sering digunakan adalah membangun CNN dari awal dan memanfaatkan transfer learning dari model yang sudah terlatih. Masing-masing memiliki kelebihan dan kekurangan tergantung pada konteks penggunaannya.
+
+Penelitian ini bertujuan untuk:
+\begin{enumerate}
+\item Mengimplementasikan CNN from scratch untuk klasifikasi citra biner
+\item Mengimplementasikan transfer learning dengan VGG16
+\item Membandingkan performa kedua pendekatan secara objektif
+\item Menganalisis faktor-faktor yang mempengaruhi pemilihan pendekatan
+\end{enumerate}
+
+\section{Dataset}
+
+\subsection{CIFAR-10 (CNN from Scratch)}
+
+Dataset CIFAR-10 terdiri dari 60.000 gambar berwarna berukuran $32\times32$ pixel dalam 10 kelas \cite{krizhevsky2009learning}. Untuk eksperimen ini, hanya dua kelas yang digunakan: kucing (label 3) dan anjing (label 5), masing-masing 5.000 gambar training dan 1.000 gambar test. Dataset di-split menjadi 70\% training, 15\% validasi, dan 15\% testing. Augmentasi data diterapkan meliputi rotasi $\pm15^\circ$, pergeseran horizontal/vertikal 10\%, flipping horizontal, dan zoom 10\%.
+
+\subsection{Cats vs Dogs (Transfer Learning)}
+
+Dataset Cats vs Dogs dari TensorFlow Datasets berisi 23.262 gambar kucing dan anjing \cite{elson2007asirra}. Sebanyak 2.000 gambar (1.000 per kelas) digunakan dalam eksperimen ini. Gambar di-resize ke $150\times150$ pixel dan di-split dengan rasio 70-15-15. Tidak ada augmentasi yang diterapkan pada dataset ini karena model pretrained sudah memiliki representasi fitur yang baik.
+
+\section{Metodologi}
+
+\subsection{Arsitektur CNN from Scratch}
+
+Arsitektur CNN dirancang dengan tiga convolutional layer:
+\begin{itemize}
+\item Conv2D 32 filter ($3\times3$) + BatchNormalization + MaxPooling ($2\times2$)
+\item Conv2D 64 filter ($3\times3$) + BatchNormalization + MaxPooling ($2\times2$)
+\item Conv2D 128 filter ($3\times3$) + BatchNormalization + MaxPooling ($2\times2$)
+\item GlobalAveragePooling2D + Dense 128 + Dropout 0.5 + Output Sigmoid
+\end{itemize}
+
+Total parameter sekitar 150.000. Ukuran kecil ini dipilih karena dataset CIFAR-10 beresolusi rendah. BatchNormalization digunakan untuk stabilisasi training, Dropout untuk mencegah overfitting, dan GlobalAveragePooling sebagai pengganti Flatten yang lebih ringan.
+
+Model dilatih dengan Adam optimizer (learning rate 0.001), binary crossentropy loss, batch size 32, dan 30 epoch.
+
+\subsection{Transfer Learning dengan VGG16}
+
+VGG16 \cite{simonyan2014very} adalah arsitektur CNN dengan 16 layer yang dilatih pada dataset ImageNet. Dua strategi diterapkan:
+
+\textbf{Feature Extraction:} Seluruh layer VGG16 dibekukan (trainable=False). Kemudian ditambahkan classifier: GlobalAveragePooling2D, Dense 128 + ReLU, Dropout 0.5, dan output sigmoid. Model dilatih dengan Adam (LR 0.001) selama 15 epoch.
+
+\textbf{Fine-Tuning:} Sepuluh layer pertama VGG16 tetap dibekukan, sedangkan layer ke-10 hingga akhir diaktifkan. Model dikompilasi ulang dengan learning rate lebih kecil ($1\times10^{-5}$) dan dilatih 10 epoch tambahan.
+
+\section{Hasil dan Pembahasan}
+
+\subsection{Perbandingan Performa}
+
+Tabel \ref{tbl:perbandingan} menunjukkan perbandingan performa kedua model.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan performa CNN from scratch dan transfer learning}
+\label{tbl:perbandingan}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metrik} & \textbf{CNN Scratch} & \textbf{Transfer Learning} \\
+\midrule
+Test Accuracy & 0.72 & 0.89 \\
+Test Loss & 0.58 & 0.28 \\
+Total Parameter & $\sim$150K & $\sim$14.7M \\
+Trainable Parameter & $\sim$150K & $\sim$7.2M \\
+Input Size & $32\times32$ & $150\times150$ \\
+Training Epoch & 30 & 15 + 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Transfer learning dengan VGG16 menghasilkan akurasi test 89\%, jauh lebih tinggi dibandingkan CNN from scratch yang hanya mencapai 72\%. Hal ini disebabkan VGG16 telah memiliki representasi fitur visual dari ImageNet yang mencakup 1.000 kelas objek umum.
+
+\subsection{Kurva Training}
+
+Gambar \ref{fig:comparison_history} menunjukkan perbandingan kurva akurasi dan loss validasi. VGG16 dengan feature extraction menunjukkan konvergensi yang cepat dan stabil. Fine-tuning selanjutnya meningkatkan akurasi dengan learning rate yang lebih kecil. CNN from scratch menunjukkan peningkatan bertahap dengan variasi yang lebih besar.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{comparison_history.png}
+\caption{Perbandingan kurva training CNN dan transfer learning}
+\label{fig:comparison_history}
+\end{figure}
+
+\subsection{Confusion Matrix}
+
+Gambar \ref{fig:comparison_cm} menunjukkan confusion matrix dari kedua model. Transfer learning memiliki jumlah false positive dan false negative yang lebih sedikit.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{comparison_cm.png}
+\caption{Perbandingan confusion matrix}
+\label{fig:comparison_cm}
+\end{figure}
+
+\subsection{Analisis Overfitting}
+
+CNN from scratch menunjukkan celah (gap) antara akurasi training dan validasi sekitar 5-10\%, yang mengindikasikan overfitting ringan meskipun sudah menggunakan dropout dan augmentasi. Transfer learning memiliki gap yang sangat kecil, menunjukkan generalisasi yang lebih baik.
+
+\section{Analisis Pemilihan Pendekatan}
+
+\subsection{Faktor Pertimbangan}
+
+Beberapa faktor yang mempengaruhi pemilihan pendekatan:
+
+\begin{itemize}
+\item \textbf{Ukuran dataset:} Dataset kecil ($<$1.000 gambar) lebih cocok dengan transfer learning. Dataset besar ($>$10.000) memungkinkan CNN from scratch.
+\item \textbf{Kemiripan domain:} Jika domain target mirip dengan ImageNet (objek alam, hewan, manusia), transfer learning sangat unggul. Domain yang sangat berbeda (citra medis, satelit) mungkin memerlukan fine-tuning lebih agresif.
+\item \textbf{Ketersediaan komputasi:} CNN from scratch lebih ringan dan cepat. Transfer learning dengan VGG16 membutuhkan GPU untuk training yang efisien.
+\item \textbf{Risiko overfitting:} Transfer learning lebih robust terhadap overfitting pada dataset kecil.
+\item \textbf{Waktu pengembangan:} Transfer learning lebih cepat dalam hal time-to-accuracy karena initial weights sudah bagus.
+\end{itemize}
+
+\subsection{Studi Kasus}
+
+\paragraph{Skenario 1 - Klinik dengan 300 gambar medis:} Transfer learning adalah pilihan paling rasional. Dataset 300 gambar terlalu kecil untuk CNN from scratch. Model pretrained dapat diadaptasi dengan fine-tuning ringan. Risiko overfitting sangat tinggi jika menggunakan CNN from scratch.
+
+\paragraph{Skenario 2 - Perusahaan dengan 1 juta gambar produk:} CNN from scratch tetap relevan mengingat jumlah data yang besar dan domain yang mungkin berbeda dari ImageNet. Namun, transfer learning sebagai initial weights diikuti fine-tuning dapat memberikan hasil optimal dengan waktu training lebih singkat.
+
+\paragraph{Skenario 3 - Prototipe dalam 2 hari dengan 500 gambar:} Transfer learning adalah satu-satunya pilihan yang masuk akal. Dengan waktu terbatas, model pretrained dapat langsung digunakan dengan tambahan classifier sederhana. Hasil yang memadai dapat dicapai dalam hitungan epoch.
+
+\paragraph{Skenario 4 - Dataset besar, GPU memadai, domain spesifik:} Transfer learning tetap diperlukan sebagai baseline dan starting point. Fine-tuning dari ImageNet weights umumnya lebih cepat konvergen. CNN from scratch dapat digunakan sebagai eksperimen tambahan untuk membandingkan hasil.
+
+\section{Kesimpulan}
+
+Berdasarkan eksperimen yang dilakukan, dapat disimpulkan:
+\begin{enumerate}
+\item Transfer learning dengan VGG16 menghasilkan akurasi 89\%, lebih unggul dari CNN from scratch (72\%) pada tugas klasifikasi kucing vs anjing.
+\item Feature extraction memberikan hasil yang baik dengan training cepat, sementara fine-tuning memberikan peningkatan tambahan.
+\item Pemilihan pendekatan tergantung pada ukuran dataset, kemiripan domain, ketersediaan komputasi, dan waktu pengembangan.
+\item Tidak ada pendekatan yang selalu unggul untuk semua skenario. Keputusan harus didasarkan pada analisis konteks penggunaan nyata.
+\end{enumerate}
+
+\section*{Refleksi Pribadi}
+
+Tantangan terbesar dalam eksperimen ini adalah mendesain arsitektur CNN yang tepat untuk dataset CIFAR-10. CNN from scratch lebih sulit karena harus menentukan jumlah layer, ukuran filter, dan teknik regularisasi secara manual. Transfer learning lebih mudah karena tinggal memanfaatkan model yang sudah ada. Perbedaan paling terasa adalah VGG16 langsung memberikan akurasi tinggi dari epoch pertama, sedangkan CNN from scratch membutuhkan waktu untuk belajar dari nol. Pembelajaran utama yang didapat adalah bahwa pengambilan keputusan dalam deep learning tidak hanya berdasarkan akurasi, tetapi juga mempertimbangkan berbagai faktor kontekstual.
+
+\begin{thebibliography}{99}
+\bibitem{krizhevsky2009learning} A. Krizhevsky, ``Learning multiple layers of features from tiny images,'' 2009.
+\bibitem{elson2007asirra} J. Elson, J. Douceur, J. Howell, and J. Saul, ``Asirra: A CAPTCHA that exploits interest-aligned manual image categorization,'' in \textit{Proc. CCS}, 2007.
+\bibitem{simonyan2014very} K. Simonyan and A. Zisserman, ``Very deep convolutional networks for large-scale image recognition,'' in \textit{Proc. ICLR}, 2015.
+\bibitem{deng2009imagenet} J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, ``ImageNet: A large-scale hierarchical image database,'' in \textit{Proc. CVPR}, 2009.
+\end{thebibliography}
+
+\end{document}
